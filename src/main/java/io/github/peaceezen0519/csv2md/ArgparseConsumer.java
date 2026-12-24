@@ -28,10 +28,19 @@ abstract sealed class ArgparseConsumer implements IParameterConsumer {
     static final class OneString extends ArgparseConsumer {
         @Override
         public void consumeParameters(Stack<String> args, ArgSpec option, CommandSpec command) {
-            if (!isAttached(args, command) && (args.isEmpty() || isOption(args.peek()))) {
-                throw error(command, option, "expected one argument");
+            option.setValue(popOne(args, option, command));
+        }
+    }
+
+    /** For options that take exactly one whole number, which must be at least 1. */
+    static final class PositiveInteger extends ArgparseConsumer {
+        @Override
+        public void consumeParameters(Stack<String> args, ArgSpec option, CommandSpec command) {
+            int value = parse(popOne(args, option, command), option, command);
+            if (value < 1) {
+                throw error(command, option, "must be at least 1");
             }
-            option.setValue(args.pop());
+            option.setValue(value);
         }
     }
 
@@ -49,13 +58,20 @@ abstract sealed class ArgparseConsumer implements IParameterConsumer {
             }
             option.setValue(values);
         }
+    }
 
-        private static int parse(String value, ArgSpec option, CommandSpec command) {
-            try {
-                return PythonInt.parse(value);
-            } catch (NumberFormatException e) {
-                throw error(command, option, "invalid int value: '" + value + "'");
-            }
+    private static String popOne(Stack<String> args, ArgSpec option, CommandSpec command) {
+        if (!isAttached(args, command) && (args.isEmpty() || isOption(args.peek()))) {
+            throw error(command, option, "expected one argument");
+        }
+        return args.pop();
+    }
+
+    private static int parse(String value, ArgSpec option, CommandSpec command) {
+        try {
+            return PythonInt.parse(value);
+        } catch (NumberFormatException e) {
+            throw error(command, option, "invalid int value: '" + value + "'");
         }
     }
 

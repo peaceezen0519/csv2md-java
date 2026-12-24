@@ -39,6 +39,7 @@ the same as in the original, plus:
 | Added option | Effect |
 |---|---|
 | `--auto-align` | Align columns of numbers right, unless they are centered with `-c` |
+| `--max-rows N` | Convert only the first N rows of each file, not counting the header |
 
 A column counts as numbers if every cell below the header is a number, such as `12`,
 `-0.5`, `1,234.50` or `7%`, or blank.

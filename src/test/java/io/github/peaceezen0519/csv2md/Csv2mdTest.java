@@ -1,12 +1,20 @@
 package io.github.peaceezen0519.csv2md;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Tests the options that the original csv2md doesn't have. ParityIT covers the others. */
 class Csv2mdTest {
@@ -90,6 +98,52 @@ class Csv2mdTest {
                 "--compact",
                 "-C",
                 "2,0");
+    }
+
+    @Test
+    void maxRowsDoesNotCountTheHeader() {
+        assertConverts("| n |\n| - |\n| 1 |\n| 2 |\n", "n\n1\n2\n3\n", "--max-rows", "2");
+        assertConverts("| a |\n| - |\n| 1 |\n| 2 |\n", "1\n2\n3\n", "--max-rows", "2", "-H");
+    }
+
+    @Test
+    void maxRowsLeavesNoTraceOfTheOtherRows() {
+        assertConverts(
+                "| n  |\n| -: |\n| 1  |\n", "n\n1\nlong text,x\n", "--max-rows=1", "--auto-align");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"3", "4", "2147483647", "99999999999"})
+    void maxRowsMayBeMoreThanThereAre(String limit) {
+        assertEquals(run("n\n1\n2\n3\n"), run("n\n1\n2\n3\n", "--max-rows", limit));
+        assertEquals(run("", "-H"), run("", "-H", "--max-rows", limit));
+    }
+
+    @Test
+    void maxRowsAppliesToEachFile(@TempDir Path dir) throws IOException {
+        String file = Files.writeString(dir.resolve("n.csv"), "n\n1\n2\n").toString();
+        String table = "| n |\n| - |\n| 1 |\n";
+        assertConverts(table + table, "", "--max-rows", "1", file, file);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            textBlock =
+                    """
+                    --max-rows 0  | must be at least 1
+                    --max-rows -1 | must be at least 1
+                    --max-rows x  | invalid int value: 'x'
+                    --max-rows    | expected one argument
+                    --max-rows -H | expected one argument
+                    """)
+    void maxRowsRejectsWrongValues(String args, String message) {
+        Result result = run(STOCK, args.split(" "));
+        assertEquals(2, result.exitCode());
+        assertEquals("", result.out());
+        assertTrue(
+                result.err().endsWith("csv2md: error: argument --max-rows: " + message + "\n"),
+                result.err());
     }
 
     @Test

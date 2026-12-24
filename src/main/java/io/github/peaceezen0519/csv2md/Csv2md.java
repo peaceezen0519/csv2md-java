@@ -114,6 +114,13 @@ final class Csv2md implements Callable<Integer> {
                     "align columns of numbers right, unless they are center-aligned with -c")
     private boolean autoAlign;
 
+    @Option(
+            names = "--max-rows",
+            paramLabel = "N",
+            parameterConsumer = ArgparseConsumer.PositiveInteger.class,
+            description = "convert only the first N rows of each file, not counting the header")
+    private Integer maxRows;
+
     @Spec private CommandSpec spec;
 
     private final String[] arguments;
@@ -198,6 +205,10 @@ final class Csv2md implements Callable<Integer> {
 
     private void convert(String text, ColumnSelection selection) throws ConversionException {
         List<List<String>> rows = CsvParser.parse(text, delimiter, quote);
+        if (maxRows != null) {
+            long limit = noHeaderRow ? maxRows : maxRows + 1L;
+            rows = rows.subList(0, (int) Math.min(limit, rows.size()));
+        }
         if (selection != null) {
             rows = rows.stream().map(selection::select).toList();
         }
