@@ -1,5 +1,9 @@
 # csv2md-java
 
+[![Tests](https://github.com/peaceezen0519/csv2md-java/actions/workflows/ci.yml/badge.svg)](https://github.com/peaceezen0519/csv2md-java/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/peaceezen0519/csv2md-java)](https://github.com/peaceezen0519/csv2md-java/releases/latest)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 A Java port of [csv2md](https://github.com/lzakharov/csv2md) by Lev Zakharov, a
 command-line tool that converts CSV files into Markdown tables.
 
@@ -7,7 +11,16 @@ The port is tested against the original: both programs run with the same argumen
 and input, and their output, error messages and exit codes are compared. It matches
 csv2md 1.9.0 apart from the [differences](#differences-from-the-original) below.
 
-## Build
+## Download
+
+Get [csv2md.jar](https://github.com/peaceezen0519/csv2md-java/releases/latest/download/csv2md.jar) from the latest release. It
+needs Java 21 or later, and nothing else:
+
+```
+java -jar csv2md.jar cars.csv
+```
+
+## Build it yourself
 
 Needs a JDK, version 21 or later. Maven is downloaded by the wrapper.
 
