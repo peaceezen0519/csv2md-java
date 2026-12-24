@@ -1,0 +1,94 @@
+# csv2md-java
+
+A Java port of [csv2md](https://github.com/lzakharov/csv2md) by Lev Zakharov, a
+command-line tool that converts CSV files into Markdown tables.
+
+The port is tested against the original: both programs run with the same arguments
+and input, and their output, error messages and exit codes are compared. It matches
+csv2md 1.9.0 apart from the [differences](#differences-from-the-original) below.
+
+## Build
+
+Needs a JDK, version 21 or later. Maven is downloaded by the wrapper.
+
+```
+./mvnw package
+```
+
+This makes `target/csv2md.jar`, which runs on its own.
+
+## Use
+
+```
+$ cat cars.csv
+year,make,model
+1997,Ford,E350
+1996,Jeep,"Grand
+Cherokee"
+
+$ java -jar target/csv2md.jar cars.csv --center-aligned-columns 1
+| year | make | model             |
+| ---- | :--: | ----------------- |
+| 1997 | Ford | E350              |
+| 1996 | Jeep | Grand<br>Cherokee |
+```
+
+It reads standard input if no files are given. `--help` lists the options, which are
+the same as in the original.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Converted |
+| 1 | A file could not be read or converted |
+| 2 | Wrong usage |
+
+## How the port is tested
+
+`./mvnw verify` runs the unit tests, then `ParityIT`, which starts the original
+Python program and the finished jar as separate processes and compares:
+
+- about 110 chosen cases, covering alignment, column selection, malformed CSV, line
+  endings, characters outside ASCII, unreadable files and wrong arguments
+- 2,000 randomly generated files, with several sets of options
+- 60 random inputs on standard input
+
+The random tests use a fixed seed, so a failure can be repeated.
+
+## What took care to match
+
+- **Malformed CSV.** Python reads `"c"d` as `cd`, and accepts a quote that is never
+  closed. `CsvParser` follows the state machine in CPython's `csv` module, instead of
+  using a CSV library with rules of its own.
+- **Line endings.** Python converts `\r\n` to `\n` in files, but not on standard input.
+- **Text length.** Python counts an emoji as one character, and Java's `length()`
+  counts it as two, which would misalign the table.
+- **Option values.** `-c -1` means the last column, although `-1` looks like an option.
+  `ArgparseConsumer` gives picocli the rules of Python's `argparse`.
+
+## Differences from the original
+
+`ParityIT` checks these too, so that this list stays true.
+
+- For errors that make the original print a stack trace, such as aligning a column that
+  does not exist, the port prints only the message. The exit code is the same.
+- The help text and the usage summary are laid out by picocli.
+- The message is worded differently if the input is not valid UTF-8, if a path leads
+  through a file as if it were a folder, or if a shortened option is ambiguous.
+- File names may come both before and after an option, as in `a.csv -H b.csv`. The
+  original rejects that.
+- Options cannot be shortened, as in `--comp` for `--compact`, if another argument is
+  empty.
+
+## Develop
+
+The parity tests need Python 3.14 and the original program in `.venv`:
+
+```
+python3.14 -m venv .venv
+.venv/bin/pip install -r original-requirements.txt
+./mvnw verify
+```
+
+## Licence
+
+MIT, as for the original. See [LICENSE](LICENSE).
