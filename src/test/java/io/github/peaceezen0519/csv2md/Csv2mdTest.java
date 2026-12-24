@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -247,6 +248,28 @@ class Csv2mdTest {
                 new Result(1, "", "Error: cannot write '': the name is empty\n"),
                 run("n\n", "-o", ""));
         assertEquals(2, run("n\n", "-o").exitCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"--compact", "--help"})
+    void reportsAFailureToWriteStandardOutput(String option) {
+        var full =
+                new OutputStream() {
+                    @Override
+                    public void write(int b) throws IOException {
+                        throw new IOException("No space left on device");
+                    }
+                };
+        var err = new ByteArrayOutputStream();
+        int exitCode =
+                Csv2md.run(
+                        new String[] {option},
+                        new ByteArrayInputStream(STOCK.getBytes(StandardCharsets.UTF_8)),
+                        new PrintStream(full, false, StandardCharsets.UTF_8),
+                        new PrintStream(err, true, StandardCharsets.UTF_8));
+        assertEquals(1, exitCode);
+        assertEquals(
+                "Error: cannot write to standard output\n", err.toString(StandardCharsets.UTF_8));
     }
 
     @Test

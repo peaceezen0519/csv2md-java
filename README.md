@@ -69,7 +69,7 @@ java -jar target/csv2md.jar cars.csv --sort-by 0:desc --max-rows 1 --columns 1-2
 | Exit code | Meaning |
 |---|---|
 | 0 | Converted |
-| 1 | A file could not be read, converted or written |
+| 1 | The input could not be read or converted, or the output could not be written |
 | 2 | Wrong usage |
 
 ## How the port is tested

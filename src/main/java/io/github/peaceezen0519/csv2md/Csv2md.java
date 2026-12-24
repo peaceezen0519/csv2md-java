@@ -169,6 +169,17 @@ final class Csv2md implements Callable<Integer> {
     }
 
     static int run(String[] args, InputStream in, PrintStream out, PrintStream err) {
+        int exitCode = execute(args, in, out, err);
+        // PrintStream does not throw exceptions, it only remembers that there was an error
+        if (exitCode == OK && out.checkError()) {
+            err.print("Error: cannot write to standard output\n");
+            return FAILED;
+        }
+        return exitCode;
+    }
+
+    private static int execute(
+            String[] args, InputStream in, PrintStream out, PrintStream err) {
         return new CommandLine(new Csv2md(args, in, out, err))
                 .setOut(new PrintWriter(out, true))
                 .setErr(new PrintWriter(err, true))
