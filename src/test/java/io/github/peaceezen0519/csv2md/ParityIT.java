@@ -99,6 +99,7 @@ class ParityIT {
                 new Case(0, "\n\n", "-H"),
                 new Case(0, "a,b,c\n1,2\n3\n", "--compact"),
                 new Case(0, "a\n1,2,3\n"),
+                new Case(0, "a\n1,2,3\n\n4\n", "--compact"),
                 new Case(0, "a,b,c\n1,2,3\n", "-r", "0", "-c", "2"),
                 new Case(0, "a,b\n", "-c", "0", "-r", "0"),
                 new Case(0, ",".repeat(60) + "\n", "-H"),

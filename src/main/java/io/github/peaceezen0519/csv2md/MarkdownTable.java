@@ -110,17 +110,22 @@ final class MarkdownTable {
 
     private static String line(List<String> row, int[] widths, Format format) {
         // An empty row stays empty, although a short one is filled up
-        if (format.compact() || row.isEmpty()) {
+        if (row.isEmpty()) {
             return join(row);
         }
-        List<String> padded = new ArrayList<>(row);
-        padded.addAll(Collections.nCopies(widths.length - row.size(), ""));
+        List<String> filled = new ArrayList<>(row);
+        filled.addAll(Collections.nCopies(widths.length - row.size(), ""));
+        return join(format.compact() ? filled : pad(filled, widths));
+    }
+
+    private static List<String> pad(List<String> row, int[] widths) {
+        List<String> padded = new ArrayList<>();
         for (int i = 0; i < widths.length; i++) {
-            String cell = padded.get(i);
+            String cell = row.get(i);
             // A default header is wider than its column if all the rows are empty
-            padded.set(i, cell + " ".repeat(Math.max(0, widths[i] - length(cell))));
+            padded.add(cell + " ".repeat(Math.max(0, widths[i] - length(cell))));
         }
-        return join(padded);
+        return padded;
     }
 
     private static String join(List<String> cells) {
