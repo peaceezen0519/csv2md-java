@@ -41,6 +41,7 @@ the same as in the original, plus:
 | `--auto-align` | Align columns of numbers right, unless they are centered with `-c` |
 | `--max-rows N` | Convert only the first N rows of each file, not counting the header |
 | `--sort-by COLUMN` | Sort the rows by a column, such as `2`, or `2:desc` for descending order |
+| `-o FILE`, `--output FILE` | Write to this file, unless any input cannot be converted |
 
 A column counts as numbers if every cell below the header is a number, such as `12`,
 `-0.5`, `1,234.50` or `7%`, or blank.
@@ -55,7 +56,7 @@ java -jar target/csv2md.jar cars.csv --sort-by 0:desc --max-rows 1 --columns 1-2
 | Exit code | Meaning |
 |---|---|
 | 0 | Converted |
-| 1 | A file could not be read or converted |
+| 1 | A file could not be read, converted or written |
 | 2 | Wrong usage |
 
 ## How the port is tested

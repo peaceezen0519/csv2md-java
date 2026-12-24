@@ -194,6 +194,54 @@ class Csv2mdTest {
     }
 
     @Test
+    void outputWritesAllTablesToTheFile(@TempDir Path dir) throws IOException {
+        String input = Files.writeString(dir.resolve("n.csv"), "n\né😀\n").toString();
+        Path output = Files.writeString(dir.resolve("out.md"), "old content, which is longer");
+        assertConverts("", "", input, input, "-o", output.toString());
+        assertEquals("| n  |\n| -- |\n| é😀 |\n".repeat(2), Files.readString(output));
+    }
+
+    @Test
+    void outputReadsStandardInputToo(@TempDir Path dir) throws IOException {
+        Path output = dir.resolve("new.md");
+        assertConverts("", "n\n", "--output=" + output);
+        assertEquals("| n |\n| - |\n", Files.readString(output));
+    }
+
+    @Test
+    void outputMayBeTheInput(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve("n"), "n\n");
+        assertConverts("", "", file.toString(), "-o", file.toString());
+        assertEquals("| n |\n| - |\n", Files.readString(file));
+    }
+
+    @Test
+    void outputIsLeftAloneIfAnyInputFails(@TempDir Path dir) throws IOException {
+        String input = Files.writeString(dir.resolve("n.csv"), "n\n").toString();
+        String missing = dir.resolve("missing.csv").toString();
+        Path output = Files.writeString(dir.resolve("out.md"), "old");
+        assertEquals(
+                new Result(1, "", "Error: file '" + missing + "' not found\n"),
+                run("", input, missing, "-o", output.toString()));
+        assertEquals("old", Files.readString(output));
+    }
+
+    @Test
+    void outputReportsWhatItCannotWrite(@TempDir Path dir) {
+        String nowhere = dir.resolve("missing").resolve("out.md").toString();
+        assertEquals(
+                new Result(1, "", "Error: cannot write '" + nowhere + "': no such directory\n"),
+                run("n\n", "-o", nowhere));
+        assertEquals(
+                new Result(1, "", "Error: cannot write '" + dir + "': is a directory\n"),
+                run("n\n", "-o", dir.toString()));
+        assertEquals(
+                new Result(1, "", "Error: cannot write '': the name is empty\n"),
+                run("n\n", "-o", ""));
+        assertEquals(2, run("n\n", "-o").exitCode());
+    }
+
+    @Test
     void autoAlignAcceptsEmptyInput() {
         assertConverts("\n", "", "--auto-align");
     }

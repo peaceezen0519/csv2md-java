@@ -131,6 +131,15 @@ final class Csv2md implements Callable<Integer> {
                             + " \"2:desc\". Happens before --max-rows and --columns")
     private String sortBy;
 
+    @Option(
+            names = {"-o", "--output"},
+            paramLabel = "FILE",
+            parameterConsumer = ArgparseConsumer.OneString.class,
+            description =
+                    "write to this file instead of standard output. It is left as it was if any"
+                            + " input cannot be converted")
+    private String output;
+
     @Spec private CommandSpec spec;
 
     private final String[] arguments;
@@ -209,11 +218,15 @@ final class Csv2md implements Callable<Integer> {
             }
         }
         try {
+            StringBuilder tables = new StringBuilder();
             if (files.isEmpty()) {
-                convert(readStandardInput(), selection, order);
+                write(convert(readStandardInput(), selection, order), tables);
             }
             for (String file : files) {
-                convert(readFile(file), selection, order);
+                write(convert(readFile(file), selection, order), tables);
+            }
+            if (output != null) {
+                writeFile(output, tables);
             }
             return OK;
         } catch (ConversionException e) {
@@ -222,7 +235,16 @@ final class Csv2md implements Callable<Integer> {
         }
     }
 
-    private void convert(String text, ColumnSelection selection, SortOrder order)
+    /** Prints a table at once, or collects it if there is an output file. */
+    private void write(String table, StringBuilder tables) {
+        if (output == null) {
+            out.print(table);
+        } else {
+            tables.append(table);
+        }
+    }
+
+    private String convert(String text, ColumnSelection selection, SortOrder order)
             throws ConversionException {
         List<List<String>> rows = CsvParser.parse(text, delimiter, quote);
         int headerRows = noHeaderRow || rows.isEmpty() ? 0 : 1;
@@ -244,7 +266,7 @@ final class Csv2md implements Callable<Integer> {
         var format =
                 new MarkdownTable.Format(
                         centered, right, noHeaderRow, newlineReplacement, compact);
-        out.print(MarkdownTable.format(rows, format) + "\n");
+        return MarkdownTable.format(rows, format) + "\n";
     }
 
     private String readStandardInput() throws ConversionException {
@@ -276,6 +298,24 @@ final class Csv2md implements Callable<Integer> {
         }
         // Python converts line endings when it opens a file, but not on standard input
         return decode(bytes).replace("\r\n", "\n").replace('\r', '\n');
+    }
+
+    private static void writeFile(String file, CharSequence text) throws ConversionException {
+        String problem;
+        try {
+            if (!file.isEmpty() && !Files.isDirectory(Path.of(file))) {
+                Files.writeString(Path.of(file), text);
+                return;
+            }
+            problem = file.isEmpty() ? "the name is empty" : "is a directory";
+        } catch (NoSuchFileException e) {
+            problem = "no such directory";
+        } catch (AccessDeniedException e) {
+            problem = "permission denied";
+        } catch (IOException e) {
+            problem = e.getMessage();
+        }
+        throw new ConversionException("Error: cannot write '" + file + "': " + problem);
     }
 
     private static ConversionException notFound(String file) {
