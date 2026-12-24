@@ -16,8 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,7 +28,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Runs the original Python program and the finished jar as separate processes, with the same
+ * Runs the Python program and the finished jar as separate processes, with the same
  * arguments and input, and compares standard output, standard error and the exit code.
  */
 @Execution(ExecutionMode.CONCURRENT)
@@ -67,7 +65,7 @@ class ParityIT {
     static void createFiles() throws IOException {
         assertTrue(
                 Files.isExecutable(Path.of(System.getProperty("csv2md.original"))),
-                "The original csv2md is not installed. See \"Develop\" in README.md");
+                "The Python version of csv2md is not installed. See \"Develop\" in README.md");
         Files.writeString(dir.resolve("cars.csv"), CARS);
         Files.writeString(dir.resolve("small.csv"), "a,b\n1,2\n");
         Files.writeString(dir.resolve("empty.csv"), "");
@@ -318,18 +316,11 @@ class ParityIT {
         assertEquals(0, java(CARS, option.split(" ")).exitCode());
     }
 
-    /**
-     * Leaves out the two parts of standard error that differ on purpose: the usage summary above
-     * an error about the arguments, and Python's stack trace above an error it did not expect.
-     */
+    /** Leaves out the usage summary above an error about the arguments, which looks different. */
     private static Result comparable(Result result) {
         String err = result.err();
         if (result.exitCode() == 2 && err.startsWith("usage: csv2md ")) {
             err = lastLine(err);
-        } else if (err.startsWith("Traceback (most recent call last):\n")) {
-            Matcher error = Pattern.compile("[\\w.]+: (.*\n)").matcher(lastLine(err));
-            assertTrue(error.matches(), err);
-            err = error.group(1);
         }
         return new Result(result.exitCode(), result.out(), err);
     }

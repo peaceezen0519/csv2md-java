@@ -1,1 +1,1 @@
-csv2md @ git+https://github.com/peaceezen0519/csv2md.git@3ef2a42408e95c242be40bc7e7d9f4ab7e7f1a27
+csv2md @ git+https://github.com/peaceezen0519/csv2md.git@v1.10.0
