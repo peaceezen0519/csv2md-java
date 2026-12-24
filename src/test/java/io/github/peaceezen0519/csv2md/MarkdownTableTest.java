@@ -63,14 +63,25 @@ class MarkdownTableTest {
     }
 
     @Test
-    void compactRowsAreNeitherPaddedNorFilled() throws ConversionException {
+    void compactRowsAreFilledButNotPadded() throws ConversionException {
         var format = new MarkdownTable.Format(List.of(0), List.of(1), false, "<br>", true);
         assertEquals(
                 """
                 | a | b | c |
                 | :-: | -: | --- |
-                | 1 | 2 |""",
+                | 1 | 2 |  |""",
                 MarkdownTable.format(RAGGED, format));
+    }
+
+    @Test
+    void compactFillsAShortHeader() throws ConversionException {
+        var format = new MarkdownTable.Format(List.of(), List.of(), false, "<br>", true);
+        assertEquals(
+                """
+                | one |  |
+                | --- | --- |
+                | a | bb |""",
+                MarkdownTable.format(List.of(List.of("one"), List.of("a", "bb")), format));
     }
 
     @Test
