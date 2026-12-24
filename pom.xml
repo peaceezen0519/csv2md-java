@@ -6,7 +6,7 @@
 
   <groupId>io.github.peaceezen0519</groupId>
   <artifactId>csv2md-java</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <name>csv2md-java</name>
   <description>A Java port of csv2md, which converts CSV files into Markdown tables.</description>
 
