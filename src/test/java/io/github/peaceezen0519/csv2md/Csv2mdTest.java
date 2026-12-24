@@ -179,6 +179,13 @@ class Csv2mdTest {
     }
 
     @Test
+    void sortByAndMaxRowsSkipBlankLinesBeforeTheHeader() {
+        assertConverts(
+                "| n |\n| - |\n| 1 |\n", "\n\nn\n2\n1\n", "--sort-by", "0", "--max-rows", "1");
+        assertConverts("\n", "\n\n", "--sort-by", "0");
+    }
+
+    @Test
     void sortByRejectsWrongColumns() {
         assertEquals(
                 new Result(1, "", "Error: cannot sort by column 3, as there are 3\n"),

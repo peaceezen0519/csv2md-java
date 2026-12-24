@@ -249,7 +249,9 @@ final class Csv2md implements Callable<Integer> {
 
     private String convert(String text, ColumnSelection selection, SortOrder order)
             throws ConversionException {
-        List<List<String>> rows = CsvParser.parse(text, delimiter, quote);
+        // A blank line is read as a row without cells, which cannot be used as the header
+        List<List<String>> rows =
+                CsvParser.parse(text, delimiter, quote).stream().dropWhile(List::isEmpty).toList();
         int headerRows = noHeaderRow || rows.isEmpty() ? 0 : 1;
         List<List<String>> body = rows.subList(headerRows, rows.size());
         if (order != null && !rows.isEmpty()) {
