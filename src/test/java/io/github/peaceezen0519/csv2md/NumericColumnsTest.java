@@ -22,7 +22,7 @@ class NumericColumnsTest {
     @ValueSource(
             strings = {
                 "", " ", "x", "1x", "-", ".", "%", "e5", "1,23", "1,2345", "1.2.3", "2026-12-24",
-                "10:30", "1 2"
+                "10:30", "1 2", "1e99999"
             })
     void notNumbers(String cell) {
         assertEquals(List.of(), NumericColumns.find(List.of(List.of(cell))));

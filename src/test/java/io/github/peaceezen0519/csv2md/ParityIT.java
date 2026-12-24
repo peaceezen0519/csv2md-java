@@ -307,7 +307,7 @@ class ParityIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"--auto-align", "--max-rows 1"})
+    @ValueSource(strings = {"--auto-align", "--max-rows 1", "--sort-by 0"})
     void addedOptions(String option) throws Exception {
         assertEquals(2, python(CARS, option.split(" ")).exitCode());
         assertEquals(0, java(CARS, option.split(" ")).exitCode());

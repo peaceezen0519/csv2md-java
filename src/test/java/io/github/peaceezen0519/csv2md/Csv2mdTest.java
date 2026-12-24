@@ -147,6 +147,53 @@ class Csv2mdTest {
     }
 
     @Test
+    void sortByKeepsTheHeaderOnTop() {
+        String input = "n\n10\n9\n";
+        assertConverts("| n |\n| --- |\n| 9 |\n| 10 |\n", input, "--compact", "--sort-by", "0");
+        assertConverts(
+                "| a |\n| --- |\n| 10 |\n| 9 |\n| n |\n",
+                "n\n10\n9\n",
+                "--compact",
+                "-H",
+                "--sort-by=-1");
+    }
+
+    @Test
+    void sortByComesBeforeMaxRowsAndTheSelection() {
+        assertConverts(
+                "| item |\n| --- |\n| Bolt |\n",
+                STOCK,
+                "--compact",
+                "--sort-by",
+                "2:desc",
+                "--max-rows",
+                "1",
+                "-C",
+                "0");
+    }
+
+    @Test
+    void sortByAcceptsTablesWithoutRows() {
+        assertConverts("\n", "", "--sort-by", "0");
+        assertConverts("| n |\n| - |\n", "n\n", "--sort-by", "0");
+    }
+
+    @Test
+    void sortByRejectsWrongColumns() {
+        assertEquals(
+                new Result(1, "", "Error: cannot sort by column 3, as there are 3\n"),
+                run(STOCK, "--sort-by", "3"));
+        Result result = run(STOCK, "--sort-by", "price");
+        assertEquals(2, result.exitCode());
+        assertTrue(
+                result.err()
+                        .endsWith(
+                                "error: argument --sort-by: expected a column number such as 2 or"
+                                        + " 2:desc but was 'price'\n"),
+                result.err());
+    }
+
+    @Test
     void autoAlignAcceptsEmptyInput() {
         assertConverts("\n", "", "--auto-align");
     }

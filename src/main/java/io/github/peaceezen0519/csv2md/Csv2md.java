@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
@@ -121,6 +122,15 @@ final class Csv2md implements Callable<Integer> {
             description = "convert only the first N rows of each file, not counting the header")
     private Integer maxRows;
 
+    @Option(
+            names = "--sort-by",
+            paramLabel = "COLUMN[:desc]",
+            parameterConsumer = ArgparseConsumer.OneString.class,
+            description =
+                    "sort the rows by this column of the input (from zero), e.g. \"2\" or"
+                            + " \"2:desc\". Happens before --max-rows and --columns")
+    private String sortBy;
+
     @Spec private CommandSpec spec;
 
     private final String[] arguments;
@@ -189,12 +199,21 @@ final class Csv2md implements Callable<Integer> {
                 throw new ParameterException(spec.commandLine(), e.getMessage(), e);
             }
         }
+        SortOrder order = null;
+        if (sortBy != null) {
+            try {
+                order = SortOrder.parse(sortBy);
+            } catch (IllegalArgumentException e) {
+                throw new ParameterException(
+                        spec.commandLine(), "argument --sort-by: " + e.getMessage(), e);
+            }
+        }
         try {
             if (files.isEmpty()) {
-                convert(readStandardInput(), selection);
+                convert(readStandardInput(), selection, order);
             }
             for (String file : files) {
-                convert(readFile(file), selection);
+                convert(readFile(file), selection, order);
             }
             return OK;
         } catch (ConversionException e) {
@@ -203,27 +222,29 @@ final class Csv2md implements Callable<Integer> {
         }
     }
 
-    private void convert(String text, ColumnSelection selection) throws ConversionException {
+    private void convert(String text, ColumnSelection selection, SortOrder order)
+            throws ConversionException {
         List<List<String>> rows = CsvParser.parse(text, delimiter, quote);
-        if (maxRows != null) {
-            long limit = noHeaderRow ? maxRows : maxRows + 1L;
-            rows = rows.subList(0, (int) Math.min(limit, rows.size()));
+        int headerRows = noHeaderRow || rows.isEmpty() ? 0 : 1;
+        List<List<String>> body = rows.subList(headerRows, rows.size());
+        if (order != null && !rows.isEmpty()) {
+            body = order.sort(body, rows.stream().mapToInt(List::size).max().orElse(0));
         }
+        if (maxRows != null) {
+            body = body.subList(0, Math.min(maxRows, body.size()));
+        }
+        rows = Stream.concat(rows.subList(0, headerRows).stream(), body.stream()).toList();
         if (selection != null) {
             rows = rows.stream().map(selection::select).toList();
         }
         List<Integer> right = new ArrayList<>(rightAligned);
         if (autoAlign) {
-            right.addAll(NumericColumns.find(noHeaderRow ? rows : withoutHeader(rows)));
+            right.addAll(NumericColumns.find(rows.subList(headerRows, rows.size())));
         }
         var format =
                 new MarkdownTable.Format(
                         centered, right, noHeaderRow, newlineReplacement, compact);
         out.print(MarkdownTable.format(rows, format) + "\n");
-    }
-
-    private static List<List<String>> withoutHeader(List<List<String>> rows) {
-        return rows.subList(Math.min(1, rows.size()), rows.size());
     }
 
     private String readStandardInput() throws ConversionException {
