@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Install the original csv2md
+      - name: Install the Python version of csv2md
         run: |
           python -m venv .venv
           .venv/bin/pip install -r original-requirements.txt

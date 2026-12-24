@@ -7,9 +7,11 @@
 A Java port of [csv2md](https://github.com/lzakharov/csv2md) by Lev Zakharov, a
 command-line tool that converts CSV files into Markdown tables.
 
-The port is tested against the original: both programs run with the same arguments
-and input, and their output, error messages and exit codes are compared. It matches
-csv2md 1.9.0 apart from the [differences](#differences-from-the-original) below.
+The port is tested against the Python program: both run with the same arguments and
+input, and their output, error messages and exit codes are compared. It matches
+[version 1.10.0 of my copy](https://github.com/peaceezen0519/csv2md/releases/tag/v1.10.0),
+which is the original 1.9.0 with a few fixes, apart from the
+[differences](#differences-from-the-python-version) below.
 
 ## Download
 
@@ -46,8 +48,11 @@ $ java -jar target/csv2md.jar cars.csv --center-aligned-columns 1
 | 1996 | Jeep | Grand<br>Cherokee |
 ```
 
-It reads standard input if no files are given. `--help` lists the options. They are
-the same as in the original, plus:
+It reads standard input if no files are given, and puts a blank line between the tables
+if there are several. Blank lines before the header are skipped, and `-c` and `-r` ignore
+columns that the table does not have.
+
+`--help` lists the options. They are the same as in the Python version, plus:
 
 | Added option | Effect |
 |---|---|
@@ -74,8 +79,8 @@ java -jar target/csv2md.jar cars.csv --sort-by 0:desc --max-rows 1 --columns 1-2
 
 ## How the port is tested
 
-`./mvnw verify` runs the unit tests, then `ParityIT`, which starts the original
-Python program and the finished jar as separate processes and compares:
+`./mvnw verify` runs the unit tests, then `ParityIT`, which starts the Python program
+and the finished jar as separate processes and compares:
 
 - about 110 chosen cases, covering alignment, column selection, malformed CSV, line
   endings, characters outside ASCII, unreadable files and wrong arguments
@@ -95,24 +100,22 @@ The random tests use a fixed seed, so a failure can be repeated.
 - **Option values.** `-c -1` means the last column, although `-1` looks like an option.
   `ArgparseConsumer` gives picocli the rules of Python's `argparse`.
 
-## Differences from the original
+## Differences from the Python version
 
 `ParityIT` checks these too, so that this list stays true.
 
-- For errors that make the original print a stack trace, such as a wrong delimiter for
-  standard input, the port prints only the message. The exit code is the same.
-- The original doesn't have the [added options](#use).
+- The Python version doesn't have the [added options](#use).
 - The help text and the usage summary are laid out by picocli.
 - The message is worded differently if the input is not valid UTF-8, if a path leads
   through a file as if it were a folder, or if a shortened option is ambiguous.
 - File names may come both before and after an option, as in `a.csv -H b.csv`. The
-  original rejects that.
+  Python version rejects that.
 - Options cannot be shortened, as in `--comp` for `--compact`, if another argument is
   empty.
 
 ## Develop
 
-The parity tests need Python 3.14 and the original program in `.venv`:
+The parity tests need Python 3.14 and the Python version of csv2md in `.venv`:
 
 ```
 python3.14 -m venv .venv
