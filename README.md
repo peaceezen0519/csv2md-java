@@ -99,8 +99,8 @@ The random tests use a fixed seed, so a failure can be repeated.
 
 `ParityIT` checks these too, so that this list stays true.
 
-- For errors that make the original print a stack trace, such as aligning a column that
-  does not exist, the port prints only the message. The exit code is the same.
+- For errors that make the original print a stack trace, such as a wrong delimiter for
+  standard input, the port prints only the message. The exit code is the same.
 - The original doesn't have the [added options](#use).
 - The help text and the usage summary are laid out by picocli.
 - The message is worded differently if the input is not valid UTF-8, if a path leads

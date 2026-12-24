@@ -9,7 +9,8 @@ final class MarkdownTable {
     /**
      * How to format the table.
      *
-     * @param centered columns to center, counted from the end if negative
+     * @param centered columns to center, counted from the end if negative. Any that the table
+     *     does not have are ignored, also in {@code rightAligned}
      * @param rightAligned columns to align right, counted from the end if negative
      * @param addHeader whether to add a header row of a, b, c, ...
      * @param newlineReplacement what to put in place of line breaks inside cells
@@ -24,7 +25,7 @@ final class MarkdownTable {
 
     private MarkdownTable() {}
 
-    static String format(List<List<String>> rows, Format format) throws ConversionException {
+    static String format(List<List<String>> rows, Format format) {
         if (rows.isEmpty()) {
             return "";
         }
@@ -34,12 +35,10 @@ final class MarkdownTable {
                         .toList();
 
         int[] widths = widths(cells);
-        for (int column : format.rightAligned()) {
-            int i = resolve(column, widths.length);
+        for (int i : indices(format.rightAligned(), widths.length)) {
             widths[i] = Math.max(widths[i], "-:".length());
         }
-        for (int column : format.centered()) {
-            int i = resolve(column, widths.length);
+        for (int i : indices(format.centered(), widths.length)) {
             widths[i] = Math.max(widths[i], ":-:".length());
         }
 
@@ -72,28 +71,27 @@ final class MarkdownTable {
         return widths;
     }
 
-    /** Turns a column number into an array index, counting from the end if it is negative. */
-    private static int resolve(int column, int count) throws ConversionException {
-        int index = column < 0 ? column + count : column;
-        if (index < 0 || index >= count) {
-            throw new ConversionException("list index out of range");
-        }
-        return index;
+    /**
+     * Turns column numbers into array indices, counting from the end if they are negative. Leaves
+     * out the columns that do not exist.
+     */
+    private static List<Integer> indices(List<Integer> columns, int count) {
+        return columns.stream()
+                .map(column -> column < 0 ? column + count : column)
+                .filter(index -> index >= 0 && index < count)
+                .toList();
     }
 
-    private static List<String> separators(int[] widths, Format format)
-            throws ConversionException {
+    private static List<String> separators(int[] widths, Format format) {
         List<String> separators = new ArrayList<>();
         for (int width : widths) {
             separators.add(format.compact() ? "---" : "-".repeat(width));
         }
-        for (int column : format.rightAligned()) {
-            int i = resolve(column, widths.length);
+        for (int i : indices(format.rightAligned(), widths.length)) {
             separators.set(i, format.compact() ? "-:" : "-".repeat(widths[i] - 1) + ":");
         }
         // Last, so that centering wins when a column is in both lists
-        for (int column : format.centered()) {
-            int i = resolve(column, widths.length);
+        for (int i : indices(format.centered(), widths.length)) {
             separators.set(i, format.compact() ? ":-:" : ":" + "-".repeat(widths[i] - 2) + ":");
         }
         return separators;
