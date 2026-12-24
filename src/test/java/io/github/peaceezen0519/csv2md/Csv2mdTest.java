@@ -123,7 +123,7 @@ class Csv2mdTest {
     void maxRowsAppliesToEachFile(@TempDir Path dir) throws IOException {
         String file = Files.writeString(dir.resolve("n.csv"), "n\n1\n2\n").toString();
         String table = "| n |\n| - |\n| 1 |\n";
-        assertConverts(table + table, "", "--max-rows", "1", file, file);
+        assertConverts(table + "\n" + table, "", "--max-rows", "1", file, file);
     }
 
     @ParameterizedTest
@@ -198,7 +198,8 @@ class Csv2mdTest {
         String input = Files.writeString(dir.resolve("n.csv"), "n\né😀\n").toString();
         Path output = Files.writeString(dir.resolve("out.md"), "old content, which is longer");
         assertConverts("", "", input, input, "-o", output.toString());
-        assertEquals("| n  |\n| -- |\n| é😀 |\n".repeat(2), Files.readString(output));
+        String table = "| n  |\n| -- |\n| é😀 |\n";
+        assertEquals(table + "\n" + table, Files.readString(output));
     }
 
     @Test

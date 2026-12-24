@@ -222,8 +222,11 @@ final class Csv2md implements Callable<Integer> {
             if (files.isEmpty()) {
                 write(convert(readStandardInput(), selection, order), tables);
             }
+            String separator = "";
             for (String file : files) {
-                write(convert(readFile(file), selection, order), tables);
+                write(separator + convert(readFile(file), selection, order), tables);
+                // Without a blank line, Markdown reads the next table as part of this one
+                separator = "\n";
             }
             if (output != null) {
                 writeFile(output, tables);
