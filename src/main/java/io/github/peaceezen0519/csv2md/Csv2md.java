@@ -13,6 +13,7 @@ import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
@@ -107,6 +108,12 @@ final class Csv2md implements Callable<Integer> {
                             + " Alignment markers still apply")
     private boolean compact;
 
+    @Option(
+            names = "--auto-align",
+            description =
+                    "align columns of numbers right, unless they are center-aligned with -c")
+    private boolean autoAlign;
+
     @Spec private CommandSpec spec;
 
     private final String[] arguments;
@@ -194,10 +201,18 @@ final class Csv2md implements Callable<Integer> {
         if (selection != null) {
             rows = rows.stream().map(selection::select).toList();
         }
+        List<Integer> right = new ArrayList<>(rightAligned);
+        if (autoAlign) {
+            right.addAll(NumericColumns.find(noHeaderRow ? rows : withoutHeader(rows)));
+        }
         var format =
                 new MarkdownTable.Format(
-                        centered, rightAligned, noHeaderRow, newlineReplacement, compact);
+                        centered, right, noHeaderRow, newlineReplacement, compact);
         out.print(MarkdownTable.format(rows, format) + "\n");
+    }
+
+    private static List<List<String>> withoutHeader(List<List<String>> rows) {
+        return rows.subList(Math.min(1, rows.size()), rows.size());
     }
 
     private String readStandardInput() throws ConversionException {

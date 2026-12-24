@@ -33,8 +33,15 @@ $ java -jar target/csv2md.jar cars.csv --center-aligned-columns 1
 | 1996 | Jeep | Grand<br>Cherokee |
 ```
 
-It reads standard input if no files are given. `--help` lists the options, which are
-the same as in the original.
+It reads standard input if no files are given. `--help` lists the options. They are
+the same as in the original, plus:
+
+| Added option | Effect |
+|---|---|
+| `--auto-align` | Align columns of numbers right, unless they are centered with `-c` |
+
+A column counts as numbers if every cell below the header is a number, such as `12`,
+`-0.5`, `1,234.50` or `7%`, or blank.
 
 | Exit code | Meaning |
 |---|---|
@@ -71,6 +78,7 @@ The random tests use a fixed seed, so a failure can be repeated.
 
 - For errors that make the original print a stack trace, such as aligning a column that
   does not exist, the port prints only the message. The exit code is the same.
+- The original doesn't have the [added options](#use).
 - The help text and the usage summary are laid out by picocli.
 - The message is worded differently if the input is not valid UTF-8, if a path leads
   through a file as if it were a folder, or if a shortened option is ambiguous.

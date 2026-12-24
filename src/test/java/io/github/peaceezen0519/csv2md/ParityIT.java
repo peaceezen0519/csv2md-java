@@ -306,6 +306,13 @@ class ParityIT {
         assertEquals(java("", "-H", "small.csv", "cars.csv"), java("", args));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"--auto-align"})
+    void addedOptions(String option) throws Exception {
+        assertEquals(2, python(CARS, option.split(" ")).exitCode());
+        assertEquals(0, java(CARS, option.split(" ")).exitCode());
+    }
+
     /**
      * Leaves out the two parts of standard error that differ on purpose: the usage summary above
      * an error about the arguments, and Python's stack trace above an error it did not expect.
